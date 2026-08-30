@@ -30,7 +30,7 @@ IMAGE_PATH = BASE_DIR / "silo.png"
 
 # Actualisation automatique toutes les 2 secondes
 st_autorefresh(
-    interval=2000,
+    interval=5000,
     key="smart_silo_refresh"
 )
 
