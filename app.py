@@ -10,6 +10,7 @@ import random
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+import requests
 from streamlit_autorefresh import st_autorefresh
 
 
@@ -216,23 +217,39 @@ if "history" not in st.session_state:
 # ==============================================================
 
 def read_sensors():
-    """
-    Données simulées pour le moment.
+    try:
+        channel_id = st.secrets["3475786"]
+        read_api_key = st.secrets["ACFVJZHFKEU9AW5S"]
 
-    Cette fonction sera ensuite remplacée par les vraies
-    données reçues du WeMos D1.
-    """
+        url = f"https://api.thingspeak.com/channels/{channel_id}/feeds/last.json"
 
-    # Activité acoustique relative : PAS encore des dB
-    noise = random.randint(20, 75)
+        response = requests.get(
+            url,
+            params={"api_key": read_api_key},
+            timeout=10
+        )
 
-    # CO2 en ppm
-    co2 = random.randint(400, 1600)
+        response.raise_for_status()
+        data = response.json()
 
-    # Niveau de remplissage simulé
-    stock = random.randint(60, 90)
+        # ThingSpeak
+        # Field 1 = CO2 concentration
+        # Field 2 = Noise activity
+        co2 = float(data["field1"]) if data.get("field1") else 0
+        noise = float(data["field2"]) if data.get("field2") else 0
 
-    return noise, co2, stock
+        # Niveau de remplissage encore simulé
+        stock = random.randint(60, 90)
+
+        return noise, co2, stock
+
+    except Exception:
+        st.warning("ThingSpeak data temporarily unavailable.")
+        return 0, 0, random.randint(60, 90)
+
+
+noise, co2, stock = read_sensors()
+current_time = datetime.now().strftime("%H:%M:%S")
 
 
 noise, co2, stock = read_sensors()
