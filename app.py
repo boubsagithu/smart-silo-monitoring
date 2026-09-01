@@ -243,8 +243,8 @@ def read_sensors():
 
         return noise, co2, stock
 
-    except Exception:
-        st.warning("ThingSpeak data temporarily unavailable.")
+    except Exception as e:
+    st.error(f"ThingSpeak error: {e}")
         return 0, 0, random.randint(60, 90)
 
 
