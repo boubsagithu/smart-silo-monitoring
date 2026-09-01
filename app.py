@@ -218,8 +218,8 @@ if "history" not in st.session_state:
 
 def read_sensors():
     try:
-        channel_id = st.secrets["3475786"]
-        read_api_key = st.secrets["ACFVJZHFKEU9AW5S"]
+        channel_id = st.secrets["THINGSPEAK_CHANNEL_ID"]
+        read_api_key = st.secrets["THINGSPEAK_READ_API_KEY"]
 
         url = f"https://api.thingspeak.com/channels/{channel_id}/feeds/last.json"
 
@@ -232,29 +232,23 @@ def read_sensors():
         response.raise_for_status()
         data = response.json()
 
-        # ThingSpeak
         # Field 1 = CO2 concentration
         # Field 2 = Noise activity
         co2 = float(data["field1"]) if data.get("field1") else 0
         noise = float(data["field2"]) if data.get("field2") else 0
 
-        # Niveau de remplissage encore simulé
+        # Niveau de remplissage simulé pour le moment
         stock = random.randint(60, 90)
 
         return noise, co2, stock
 
     except Exception as e:
-    st.error(f"ThingSpeak error: {e}")
+        st.error(f"ThingSpeak error: {e}")
         return 0, 0, random.randint(60, 90)
 
 
 noise, co2, stock = read_sensors()
 current_time = datetime.now().strftime("%H:%M:%S")
-
-
-noise, co2, stock = read_sensors()
-current_time = datetime.now().strftime("%H:%M:%S")
-
 
 # ==============================================================
 # HISTORIQUE DES MESURES
