@@ -218,8 +218,8 @@ if "history" not in st.session_state:
 
 def read_sensors():
     try:
-        channel_id = st.secrets["THINGSPEAK_CHANNEL_ID"]
-        read_api_key = st.secrets["THINGSPEAK_READ_API_KEY"]
+        channel_id = st.secrets["3475786"]
+        read_api_key = st.secrets["ACFVJZHFKEU9AW5S"]
 
         url = f"https://api.thingspeak.com/channels/{channel_id}/feeds/last.json"
 
