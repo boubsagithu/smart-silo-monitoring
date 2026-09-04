@@ -1,6 +1,6 @@
 # ==============================================================
 # 🌾 SMART SILO MONITORING PLATFORM
-# Version Streamlit Community Cloud
+# Streamlit Community Cloud
 # ==============================================================
 
 from pathlib import Path
@@ -25,11 +25,11 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
-# Chemin de l'image dans le dépôt GitHub
 BASE_DIR = Path(__file__).resolve().parent
 IMAGE_PATH = BASE_DIR / "silo.png"
 
-# Actualisation automatique toutes les 2 secondes
+
+# Rafraîchissement Streamlit toutes les 5 secondes
 st_autorefresh(
     interval=5000,
     key="smart_silo_refresh"
@@ -54,7 +54,9 @@ st.html("""
 }
 
 
-/* HEADER */
+/* =========================
+   HEADER
+========================= */
 
 .smart-header {
     background: white;
@@ -89,7 +91,9 @@ st.html("""
 }
 
 
-/* SECTIONS */
+/* =========================
+   SECTIONS
+========================= */
 
 .section-title {
     font-size: 21px;
@@ -100,7 +104,9 @@ st.html("""
 }
 
 
-/* CARTES */
+/* =========================
+   CARTES MESURES
+========================= */
 
 .metric-card {
     background: white;
@@ -153,7 +159,74 @@ st.html("""
 }
 
 
-/* ALERTES */
+/* =========================
+   ANALYSE DU RISQUE
+========================= */
+
+.predictive-container {
+    background: white;
+    padding: 24px 28px;
+    border-radius: 16px;
+    border: 1px solid #e1e7e4;
+    box-shadow: 0px 4px 14px rgba(0,0,0,0.04);
+    margin-top: 25px;
+    margin-bottom: 30px;
+}
+
+.predictive-title {
+    font-size: 20px;
+    font-weight: 750;
+    color: #293a32;
+    margin-bottom: 18px;
+}
+
+.risk-grid {
+    display: flex;
+    align-items: center;
+    gap: 60px;
+}
+
+.risk-score {
+    font-size: 42px;
+    font-weight: 750;
+    color: #26382f;
+}
+
+.risk-low {
+    color: #148347;
+    font-size: 20px;
+    font-weight: 750;
+}
+
+.risk-moderate {
+    color: #c28100;
+    font-size: 20px;
+    font-weight: 750;
+}
+
+.risk-high {
+    color: #cf3c45;
+    font-size: 20px;
+    font-weight: 750;
+}
+
+.risk-description {
+    color: #6e7a73;
+    font-size: 13px;
+    margin-top: 7px;
+    max-width: 620px;
+}
+
+.risk-note {
+    color: #87918b;
+    font-size: 11px;
+    margin-top: 18px;
+}
+
+
+/* =========================
+   ALERTES
+========================= */
 
 .alert-normal {
     background: #edf8f2;
@@ -202,6 +275,7 @@ st.html("""
 MAX_POINTS = 30
 
 if "history" not in st.session_state:
+
     st.session_state.history = pd.DataFrame(
         columns=[
             "Time",
@@ -213,15 +287,20 @@ if "history" not in st.session_state:
 
 
 # ==============================================================
-# LECTURE DES CAPTEURS
+# LECTURE DES CAPTEURS DEPUIS THINGSPEAK
 # ==============================================================
 
 def read_sensors():
+
     try:
+
         channel_id = st.secrets["THINGSPEAK_CHANNEL_ID"]
         read_api_key = st.secrets["THINGSPEAK_READ_API_KEY"]
 
-        url = f"https://api.thingspeak.com/channels/{channel_id}/feeds/last.json"
+        url = (
+            f"https://api.thingspeak.com/channels/"
+            f"{channel_id}/feeds/last.json"
+        )
 
         response = requests.get(
             url,
@@ -230,47 +309,87 @@ def read_sensors():
         )
 
         response.raise_for_status()
+
         data = response.json()
 
-        # Field 1 = CO2 concentration
-        # Field 2 = Noise activity
-        co2 = float(data["field1"]) if data.get("field1") else 0
-        noise = float(data["field2"]) if data.get("field2") else 0
 
-        # Niveau de remplissage simulé pour le moment
+        # Field 1 = CO2
+        co2 = (
+            float(data["field1"])
+            if data.get("field1")
+            else 0
+        )
+
+
+        # Field 2 = Noise activity
+        noise = (
+            float(data["field2"])
+            if data.get("field2")
+            else 0
+        )
+
+
+        # Stock level simulé pour le moment
         stock = random.randint(60, 90)
+
 
         return noise, co2, stock
 
+
     except Exception as e:
-        st.error(f"ThingSpeak error: {e}")
-        return 0, 0, random.randint(60, 90)
+
+        st.error(
+            f"ThingSpeak error: {e}"
+        )
+
+        return (
+            0,
+            0,
+            random.randint(60, 90)
+        )
 
 
 noise, co2, stock = read_sensors()
+
 current_time = datetime.now().strftime("%H:%M:%S")
+
 
 # ==============================================================
 # HISTORIQUE DES MESURES
 # ==============================================================
 
 new_row = pd.DataFrame({
+
     "Time": [current_time],
+
     "Noise activity": [noise],
+
     "CO₂ (ppm)": [co2],
+
     "Stock level (%)": [stock]
+
 })
 
+
 st.session_state.history = pd.concat(
-    [st.session_state.history, new_row],
+
+    [
+        st.session_state.history,
+        new_row
+    ],
+
     ignore_index=True
 )
 
+
 st.session_state.history = (
+
     st.session_state.history
     .tail(MAX_POINTS)
     .reset_index(drop=True)
+
 )
+
 
 data = st.session_state.history
 
@@ -281,14 +400,19 @@ data = st.session_state.history
 # ==============================================================
 
 if noise < 45:
+
     noise_status = "● NORMAL"
     noise_class = "status-normal"
 
+
 elif noise < 55:
+
     noise_status = "● WARNING"
     noise_class = "status-warning"
 
+
 else:
+
     noise_status = "● ALERT"
     noise_class = "status-danger"
 
@@ -299,14 +423,19 @@ else:
 # ==============================================================
 
 if co2 < 1000:
+
     co2_status = "● NORMAL"
     co2_class = "status-normal"
 
+
 elif co2 < 1300:
+
     co2_status = "● WARNING"
     co2_class = "status-warning"
 
+
 else:
+
     co2_status = "● ALERT"
     co2_class = "status-danger"
 
@@ -316,16 +445,151 @@ else:
 # ==============================================================
 
 if stock > 30:
+
     stock_status = "● NORMAL"
     stock_class = "status-normal"
 
+
 elif stock > 15:
+
     stock_status = "● LOW"
     stock_class = "status-warning"
 
+
 else:
+
     stock_status = "● CRITICAL"
     stock_class = "status-danger"
+
+
+# ==============================================================
+# EVALUATION DU RISQUE D'INFESTATION
+# Version rule-based de démonstration
+# ==============================================================
+
+def calculate_infestation_risk(co2, noise):
+
+    risk_score = 0
+
+
+    # ----------------------------------------------------------
+    # Contribution du CO2
+    # ----------------------------------------------------------
+
+    if co2 < 800:
+
+        risk_score += 0
+
+
+    elif co2 < 1000:
+
+        risk_score += 10
+
+
+    elif co2 < 1300:
+
+        risk_score += 25
+
+
+    elif co2 < 2000:
+
+        risk_score += 40
+
+
+    else:
+
+        risk_score += 50
+
+
+    # ----------------------------------------------------------
+    # Contribution du bruit
+    # ----------------------------------------------------------
+
+    if noise < 30:
+
+        risk_score += 0
+
+
+    elif noise < 45:
+
+        risk_score += 10
+
+
+    elif noise < 55:
+
+        risk_score += 25
+
+
+    elif noise < 70:
+
+        risk_score += 40
+
+
+    else:
+
+        risk_score += 50
+
+
+    # Limite 0 - 100
+    risk_score = min(
+        risk_score,
+        100
+    )
+
+
+    # ----------------------------------------------------------
+    # Classification
+    # ----------------------------------------------------------
+
+    if risk_score < 30:
+
+        risk_status = "LOW"
+
+        risk_class = "risk-low"
+
+        risk_message = (
+            "No significant infestation indicators detected."
+        )
+
+
+    elif risk_score < 70:
+
+        risk_status = "MODERATE"
+
+        risk_class = "risk-moderate"
+
+        risk_message = (
+            "Sensor indicators suggest conditions "
+            "requiring increased monitoring."
+        )
+
+
+    else:
+
+        risk_status = "HIGH"
+
+        risk_class = "risk-high"
+
+        risk_message = (
+            "Combined CO₂ and acoustic indicators "
+            "suggest elevated infestation risk."
+        )
+
+
+    return (
+        risk_score,
+        risk_status,
+        risk_class,
+        risk_message
+    )
+
+
+risk_score, risk_status, risk_class, risk_message = (
+    calculate_infestation_risk(
+        co2,
+        noise
+    )
+)
 
 
 # ==============================================================
@@ -362,7 +626,9 @@ left, right = st.columns(
 )
 
 
+# ==============================================================
 # IMAGE DU SILO
+# ==============================================================
 
 with left:
 
@@ -388,8 +654,11 @@ with left:
 with right:
 
     st.html(
-        '<div class="section-title">Current measurements</div>'
+        '<div class="section-title">'
+        'Current measurements'
+        '</div>'
     )
+
 
     c1, c2, c3 = st.columns(
         3,
@@ -397,7 +666,9 @@ with right:
     )
 
 
+    # ----------------------------------------------------------
     # BRUIT
+    # ----------------------------------------------------------
 
     with c1:
 
@@ -422,7 +693,9 @@ with right:
         )
 
 
+    # ----------------------------------------------------------
     # CO2
+    # ----------------------------------------------------------
 
     with c2:
 
@@ -435,8 +708,13 @@ with right:
     </div>
 
     <div class="metric-value">
+
         {co2}
-        <span class="metric-unit">ppm</span>
+
+        <span class="metric-unit">
+            ppm
+        </span>
+
     </div>
 
     <div class="{co2_class}">
@@ -448,7 +726,9 @@ with right:
         )
 
 
+    # ----------------------------------------------------------
     # STOCK
+    # ----------------------------------------------------------
 
     with c3:
 
@@ -461,8 +741,13 @@ with right:
     </div>
 
     <div class="metric-value">
+
         {stock}
-        <span class="metric-unit">%</span>
+
+        <span class="metric-unit">
+            %
+        </span>
+
     </div>
 
     <div class="{stock_class}">
@@ -477,8 +762,10 @@ with right:
     st.html(
         f"""
 <div class="last-update">
+
     Last update:
     <strong>{current_time}</strong>
+
 </div>
 """
     )
@@ -487,11 +774,78 @@ with right:
     st.html(
         """
 <div class="sensor-note">
-    Noise activity is currently displayed as a relative sensor
-    value, not as a calibrated sound-pressure level in dB.
+
+    Noise activity is currently displayed as a relative
+    sensor value, not as a calibrated sound-pressure
+    level in dB.
+
 </div>
 """
     )
+
+
+# ==============================================================
+# INFESTATION RISK ASSESSMENT
+# ==============================================================
+
+st.html(
+    f"""
+<div class="predictive-container">
+
+    <div class="predictive-title">
+        🔎 Infestation Risk Assessment
+    </div>
+
+
+    <div class="risk-grid">
+
+
+        <div>
+
+            <div class="metric-name">
+                Risk score
+            </div>
+
+            <div class="risk-score">
+                {risk_score} %
+            </div>
+
+        </div>
+
+
+        <div>
+
+            <div class="metric-name">
+                Current risk level
+            </div>
+
+            <div class="{risk_class}">
+                {risk_status}
+            </div>
+
+            <div class="risk-description">
+                {risk_message}
+            </div>
+
+        </div>
+
+
+    </div>
+
+
+    <div class="risk-note">
+
+        Indicative rule-based assessment derived from
+        CO₂ concentration and relative acoustic activity.
+
+        Future versions will integrate a trained
+        predictive model using historical sensor data.
+
+    </div>
+
+</div>
+"""
+)
 
 
 # ==============================================================
@@ -503,6 +857,7 @@ st.html(
     'Real-time sensor monitoring'
     '</div>'
 )
+
 
 graph1, graph2 = st.columns(
     2,
@@ -516,18 +871,32 @@ graph1, graph2 = st.columns(
 
 fig_noise = go.Figure()
 
+
 fig_noise.add_trace(
+
     go.Scatter(
+
         x=data["Time"],
+
         y=data["Noise activity"],
+
         mode="lines+markers",
+
         name="Noise activity",
-        line=dict(width=2.5),
-        marker=dict(size=6)
+
+        line=dict(
+            width=2.5
+        ),
+
+        marker=dict(
+            size=6
+        )
     )
 )
 
+
 fig_noise.update_layout(
+
     title="Noise activity over time",
 
     xaxis=dict(
@@ -549,8 +918,10 @@ fig_noise.update_layout(
     ),
 
     template="plotly_white",
+
     showlegend=False
 )
+
 
 with graph1:
 
@@ -566,18 +937,32 @@ with graph1:
 
 fig_co2 = go.Figure()
 
+
 fig_co2.add_trace(
+
     go.Scatter(
+
         x=data["Time"],
+
         y=data["CO₂ (ppm)"],
+
         mode="lines+markers",
+
         name="CO₂",
-        line=dict(width=2.5),
-        marker=dict(size=6)
+
+        line=dict(
+            width=2.5
+        ),
+
+        marker=dict(
+            size=6
+        )
     )
 )
 
+
 fig_co2.update_layout(
+
     title="CO₂ concentration over time",
 
     xaxis=dict(
@@ -599,8 +984,10 @@ fig_co2.update_layout(
     ),
 
     template="plotly_white",
+
     showlegend=False
 )
+
 
 with graph2:
 
@@ -627,11 +1014,16 @@ stock_col, alert_col = st.columns(
 with stock_col:
 
     st.html(
-        '<div class="section-title">Storage level</div>'
+        '<div class="section-title">'
+        'Storage level'
+        '</div>'
     )
 
+
     fig_stock = go.Figure(
+
         go.Indicator(
+
             mode="gauge+number",
 
             value=stock,
@@ -645,6 +1037,7 @@ with stock_col:
             },
 
             gauge={
+
                 "axis": {
                     "range": [0, 100]
                 },
@@ -656,7 +1049,9 @@ with stock_col:
         )
     )
 
+
     fig_stock.update_layout(
+
         height=310,
 
         margin=dict(
@@ -666,6 +1061,7 @@ with stock_col:
             b=20
         )
     )
+
 
     st.plotly_chart(
         fig_stock,
@@ -680,19 +1076,25 @@ with stock_col:
 with alert_col:
 
     st.html(
-        '<div class="section-title">System alerts</div>'
+        '<div class="section-title">'
+        'System alerts'
+        '</div>'
     )
+
 
     alerts = []
 
 
-    # Bruit
+    # ----------------------------------------------------------
+    # BRUIT
+    # ----------------------------------------------------------
 
     if noise >= 55:
 
         alerts.append(
             "🔴 High acoustic activity detected inside the silo."
         )
+
 
     elif noise >= 45:
 
@@ -701,13 +1103,16 @@ with alert_col:
         )
 
 
+    # ----------------------------------------------------------
     # CO2
+    # ----------------------------------------------------------
 
     if co2 >= 1300:
 
         alerts.append(
             "🔴 High CO₂ concentration detected."
         )
+
 
     elif co2 >= 1000:
 
@@ -716,13 +1121,16 @@ with alert_col:
         )
 
 
-    # Stock
+    # ----------------------------------------------------------
+    # STOCK
+    # ----------------------------------------------------------
 
     if stock <= 15:
 
         alerts.append(
             "🔴 Silo stock level is critically low."
         )
+
 
     elif stock <= 30:
 
@@ -731,7 +1139,27 @@ with alert_col:
         )
 
 
-    # Affichage
+    # ----------------------------------------------------------
+    # RISQUE D'INFESTATION
+    # ----------------------------------------------------------
+
+    if risk_status == "HIGH":
+
+        alerts.append(
+            "🔴 High indicative infestation risk detected."
+        )
+
+
+    elif risk_status == "MODERATE":
+
+        alerts.append(
+            "🟠 Moderate indicative infestation risk."
+        )
+
+
+    # ----------------------------------------------------------
+    # AFFICHAGE
+    # ----------------------------------------------------------
 
     if not alerts:
 
@@ -750,9 +1178,13 @@ with alert_col:
 """
         )
 
+
     else:
 
-        alerts_html = "<br><br>".join(alerts)
+        alerts_html = "<br><br>".join(
+            alerts
+        )
+
 
         st.html(
             f"""
@@ -779,8 +1211,13 @@ st.html(
     '</div>'
 )
 
+
 st.dataframe(
+
     data.iloc[::-1],
+
     use_container_width=True,
+
     hide_index=True
+
 )
